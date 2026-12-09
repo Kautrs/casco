@@ -51,7 +51,8 @@ En lugar de elegir entre quedar sordo, perder movilidad o dejar la nuca expuesta
 ## 🔗 Simulaciones y Archivos Técnicos
 
 * 🌐 **Simulación Interactiva (Balística / Acústica / Balance):** `[Pega aquí el enlace de tu simulación en GitHub Pages cuando esté lista]`
-* 📄 **Archivo Histórico (Prototipo de Taller v2.2 - `DOC-ING-CVZ-02.2`):** `[Pega aquí el enlace al PDF o archivo .md de la versión anterior]`
+* 📄 **Archivo Histórico (Prototipo de Taller v2.2 - `DOC-ING-CVZ-02.2`):** [Descargar Documento Original (.docx)](https://github.com/Kautrs/Casco-Cervizon/blob/main/Ingenier%C3%ADa%20de%20Supervivencia%20en%20Econom%C3%ADas%20de%20Crisis%20v2.0.docx)
+
 
 ---
 
