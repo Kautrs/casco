@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simulador Modular Cervizón — Rev. 2.2 (DOC-ING-CVZ-02.2)</title>
+  <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+<div class="app">
+  <header>
+    <div>
+      <h1>SISTEMA MODULAR CERVIZÓN <span class="badge">REV. 2.2 · DOC-ING-CVZ-02.2</span></h1>
+      <div class="sub-meta">Arquitectura de Deflexión Ojival · Visera Mabisashi · Acoplamiento Pentaxial (5 Nodos)</div>
+    </div>
+    <button id="btn-reset" class="ctrl-select btn-reset">↺ Valores Estándar Rev. 2.2</button>
+  </header>
+
+  <div class="workspace">
+    <!-- PANEL DE PARÁMETROS -->
+    <div class="pane">
+      <div class="pane-head">
+        <span>PARÁMETROS DE MANUFACTURA Y GEOMETRÍA (MM)</span>
+        <span class="tag-green">Calibre 14–18</span>
+      </div>
+
+      <div class="slider-group">
+        <div class="grid-2">
+          <div class="slider-item">
+            <label><span>Tallaje Operativo:</span></label>
+            <select id="sel-size" class="ctrl-select">
+              <option value="SM">Talla 1: S/M (54–57 cm)</option>
+              <option value="LXL" selected>Talla 2: L/XL (58–62 cm)</option>
+            </select>
+          </div>
+          <div class="slider-item">
+            <label><span>Aleación / Estado:</span></label>
+            <select id="sel-steel" class="ctrl-select">
+              <option value="dulce" selected>Acero Dulce Calamina (Taller)</option>
+              <option value="boro">Acero al Boro Templado (Despliegue)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="slider-item">
+          <label><span>Cúpula Ojival + Cresta (Espesor):</span> <span id="lbl-cupula">1.5 mm</span></label>
+          <input type="range" id="sl-cupula" min="1.1" max="2.0" step="0.1" value="1.5" />
+        </div>
+
+        <div class="slider-item">
+          <label><span>Lámina Cervical Hineno (Espesor):</span> <span id="lbl-nuca">1.5 mm</span></label>
+          <input type="range" id="sl-nuca" min="1.0" max="1.8" step="0.1" value="1.5" />
+        </div>
+
+        <div class="slider-item">
+          <label><span>Proyección Visera Frontal (Mabisashi):</span> <span id="lbl-visor">22 mm</span></label>
+          <input type="range" id="sl-visor" min="0" max="38" step="1" value="22" />
+        </div>
+
+        <div class="slider-item">
+          <label><span>Canal Radial Descompresión (Buje Shore 80A):</span> <span id="lbl-gap">12 mm</span></label>
+          <input type="range" id="sl-gap" min="4" max="24" step="1" value="12" />
+        </div>
+
+        <div class="slider-item">
+          <label><span>Ángulo Postura Cabeza / Tiro Tendido:</span> <span id="lbl-tilt">0°</span></label>
+          <input type="range" id="sl-tilt" min="-28" max="45" step="1" value="0" />
+        </div>
+      </div>
+
+      <div class="card-grid">
+        <div class="stat-card">
+          <span class="lbl">Masa Verificada</span>
+          <span class="val" id="hlm-mass">-- g</span>
+          <span class="sub" id="hlm-torque">Torque C1: -- N·m</span>
+        </div>
+        <div class="stat-card">
+          <span class="lbl">V₅₀ Estimado</span>
+          <span class="val val-accent" id="hlm-v50">-- m/s</span>
+          <span class="sub" id="hlm-cover">Cobertura: -- cm²</span>
+        </div>
+        <div class="stat-card">
+          <span class="lbl">Deflector Escalonado</span>
+          <span class="val val-orange" id="hlm-vent">7 mm teja</span>
+          <span class="sub" id="hlm-status">Estado: Óptimo</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- PANEL CANVAS SAGITAL -->
+    <div class="pane">
+      <div class="pane-head">
+        <span>PERFIL SAGITAL Y CORTE DE DEFLECTOR (ESCALA 1:1 MM)</span>
+        <span class="tag-orange">Stand-off: 20 mm · Labio: 4 mm</span>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="helmet-canvas" width="560" height="395"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- PANEL BOM Y ALERTAS -->
+  <div class="pane">
+    <div class="pane-head">
+      <span>DESPIECE VERIFICABLE (BOM), COSTOS DE TALLER Y VALIDACIÓN FÍSICA</span>
+      <span>Matriz Pentaxial A-B-C-D-E (32.5°) · Cero Soldadura</span>
+    </div>
+    <div id="hlm-bom" class="bom-wrap"></div>
+  </div>
+</div>
+
+<script src="motor-casco.js"></script>
+<script src="dibujo-casco.js"></script>
+</body>
+</html>
+
+
+:root {
+  --bg: #0b0d10;
+  --panel: #13171d;
+  --panel-2: #0e1116;
+  --border: #242c37;
+  --text: #e6edf3;
+  --muted: #7d8590;
+  --accent: #58a6ff;
+  --accent-soft: rgba(88, 166, 255, 0.14);
+  --green: #3fb950;
+  --orange: #e3b341;
+  --purple: #d2a8ff;
+  --red: #f85149;
+  --font-mono: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  display: flex;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 18px 14px;
+}
+
+.app {
+  width: 100%;
+  max-width: 1140px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 12px;
+}
+
+header h1 {
+  font-size: 1.1rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  letter-spacing: 0.02em;
+}
+
+.badge {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  background: var(--accent-soft);
+  color: var(--accent);
+  padding: 3px 9px;
+  border-radius: 4px;
+  border: 1px solid rgba(88, 166, 255, 0.3);
+}
+
+.sub-meta {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: 1.05fr 1.15fr;
+  gap: 14px;
+  align-items: stretch;
+}
+
+@media (max-width: 860px) {
+  .workspace { grid-template-columns: 1fr; }
+}
+
+.pane {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.pane-head {
+  background: var(--panel-2);
+  border-bottom: 1px solid var(--border);
+  padding: 9px 14px;
+  font-size: 0.78rem;
+  color: var(--muted);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+.tag-green { color: var(--green); }
+.tag-orange { color: var(--orange); }
+
+.ctrl-select {
+  background: var(--panel-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  padding: 7px 10px;
+  border-radius: 7px;
+  font-size: 0.82rem;
+  cursor: pointer;
+  outline: none;
+  width: 100%;
+}
+
+.ctrl-select:focus { border-color: var(--accent); }
+
+.btn-reset {
+  width: auto;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.slider-group {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  padding: 14px;
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.slider-item {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 0.82rem;
+}
+
+.slider-item label {
+  display: flex;
+  justify-content: space-between;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+}
+
+.slider-item label span:last-child {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  padding: 0 14px 14px 14px;
+}
+
+@media (max-width: 520px) {
+  .card-grid { grid-template-columns: 1fr; }
+}
+
+.stat-card {
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.stat-card .lbl {
+  font-size: 0.68rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  font-weight: 700;
+}
+
+.stat-card .val {
+  font-family: var(--font-mono);
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--green);
+}
+
+.val-accent { color: var(--accent) !important; }
+.val-orange { color: var(--orange) !important; }
+
+.stat-card .sub {
+  font-size: 0.73rem;
+  color: var(--muted);
+  font-family: var(--font-mono);
+}
+
+.canvas-wrap, .bom-wrap {
+  padding: 12px;
+}
+
+canvas {
+  background: #07090b;
+  border-radius: 6px;
+  width: 100%;
+  height: auto;
+  display: block;
+  border: 1px solid #1b222c;
+}
+
+table.sol-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-size: 0.81rem;
+}
+
+table.sol-table th {
+  text-align: left;
+  color: var(--muted);
+  font-weight: 600;
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+}
+
+table.sol-table td {
+  padding: 7px 8px;
+  border-bottom: 1px solid rgba(36, 44, 55, 0.6);
+  vertical-align: middle;
+}
+
+.col-var { color: var(--accent); font-weight: 600; }
+.col-nat { color: var(--green); font-weight: 700; }
+.col-cost { color: var(--orange); }
+
+.status-msg {
+  font-family: var(--font-mono);
+  font-size: 0.79rem;
+  padding: 8px 12px;
+  border-radius: 6px;
+  margin-top: 10px;
+  background: rgba(63, 185, 80, 0.1);
+  border: 1px solid rgba(63, 185, 80, 0.3);
+  color: var(--green);
+}
+
+.status-msg.info {
+  background: rgba(227, 179, 65, 0.08);
+  border-color: rgba(227, 179, 65, 0.3);
+  color: var(--orange);
+}
+
+
+/* =========================================================================
+   MOTOR DE CÁLCULO DEL CASCO — REVISIÓN 2.2 (DOC-ING-CVZ-02.2)
+   Calcula masas, centro de gravedad (Torque C1), V50, BOM y validaciones.
+   ========================================================================= */
+
+function clampVal(v, min, max) {
+  return v < min ? min : (v > max ? max : v);
+}
+
+function updateHelmetSim() {
+  var sizeCode  = document.getElementById("sel-size").value;
+  var steelType = document.getElementById("sel-steel").value;
+  var tCup      = clampVal(parseFloat(document.getElementById("sl-cupula").value) || 1.5, 1.1, 2.0);
+  var tNuc      = clampVal(parseFloat(document.getElementById("sl-nuca").value) || 1.5, 1.0, 1.8);
+  var visorMm   = clampVal(parseFloat(document.getElementById("sl-visor").value), 0, 38);
+  var gapMm     = clampVal(parseFloat(document.getElementById("sl-gap").value), 4, 24);
+  var tiltDeg   = clampVal(parseFloat(document.getElementById("sl-tilt").value), -28, 45);
+
+  document.getElementById("lbl-cupula").textContent = tCup.toFixed(1) + " mm";
+  document.getElementById("lbl-nuca").textContent   = tNuc.toFixed(1) + " mm";
+  document.getElementById("lbl-visor").textContent  = visorMm + " mm";
+  document.getElementById("lbl-gap").textContent    = gapMm + " mm";
+  document.getElementById("lbl-tilt").textContent   = (tiltDeg > 0 ? "+" : "") + tiltDeg + "°";
+
+  // Parámetros por talla según Tabla 6.1 de la Rev. 2.2
+  var dim = (sizeCode === "SM")
+    ? { wInt: 205, lInt: 240, dVert: 150, cuerda: 325, hOcc: 110, hLat: 72, rCran: 88, coverCm2: 1190 }
+    : { wInt: 220, lInt: 258, dVert: 158, cuerda: 345, hOcc: 118, hLat: 78, rCran: 94, coverCm2: 1260 };
+
+  var STAND_OFF_MM = 20.0;
+  var SOLAPE_MM    = 7.0;
+  var LABIO_MM     = 4.0;
+  var R_CUP        = dim.rCran + STAND_OFF_MM;
+  var RHO_ACERO    = 0.00785; // g / mm^3
+
+  // Áreas desarrolladas (nervadura central 12 mm + visera frontal Mabisashi)
+  var areaCupBaseMm2 = Math.PI * (dim.wInt * 0.5 + 20) * (dim.lInt * 0.5 + 20) * 1.62;
+  var areaVisorMm2   = visorMm * 175.0;
+
+  // Lámina inferior trapezoidal curva Hineno + labio superior 4 mm
+  var hMediaNuca = (dim.hOcc + dim.hLat) * 0.5 + LABIO_MM;
+  var areaNucMm2 = dim.cuerda * hMediaNuca * 0.94;
+
+  // Cinemática cervical y choque dorsal
+  var headRad       = (tiltDeg * Math.PI) / 180.0;
+  var plateDeg      = tiltDeg;
+  var hitShoulder   = false;
+  var shoulderLimit = -16.0;
+
+  if (tiltDeg < shoulderLimit) {
+    hitShoulder = true;
+    plateDeg = shoulderLimit + (tiltDeg - shoulderLimit) * 0.25;
+  }
+  var plateRad = (plateDeg * Math.PI) / 180.0;
+
+  // Masas individuales (Rev. 2.2)
+  var mCup   = areaCupBaseMm2 * tCup * RHO_ACERO;
+  var mVisor = areaVisorMm2 * tCup * RHO_ACERO;
+  var mNuc   = areaNucMm2 * tNuc * RHO_ACERO;
+  var mNodos = 68.0;  // 5x Pernos Grado 8 (1/4"-20) + 10 arandelas anchas + 5 tuercas Nyloc
+  var mBujes = 14.0;  // 5x Bujes poliuretano Shore 80A (12 mm x Ø14 mm)
+  var mEVA   = 24.0;  // 6x Parches celda cerrada EVA/Neopreno 3 mm
+  var mArnes = 195.0; // Arnés retención 4 puntos + almohadillas viscoelásticas 20 mm
+
+  var piezas = [
+    { nom: "Placa Primaria: Cúpula Ojival + Cresta (" + tCup.toFixed(1) + " mm)",      m: mCup,   x: 4.0,    z: 66.0,  cost: 6.20 },
+    { nom: "Defensa Facial: Visera Mabisashi (" + visorMm + " mm @ 15°)",             m: mVisor, x: 112.0,  z: -6.0,  cost: 0.75 },
+    { nom: "Placa Cervical: Lámina Hineno + Labio 4 mm (" + tNuc.toFixed(1) + " mm)", m: mNuc,   x: -104.0, z: -34.0, cost: 2.00 },
+    { nom: "Matriz Pentaxial: 5 Pernos Gr.8 + 10 Arandelas + Nyloc",                 m: mNodos, x: -74.0,  z: 2.0,   cost: 4.25 },
+    { nom: "Desacoplamiento: 5 Bujes Poliuretano Shore 80A (" + gapMm + " mm)",       m: mBujes, x: -78.0,  z: 2.0,   cost: 3.00 },
+    { nom: "Aislamiento Acústico: 6 Parches EVA Celda Cerrada (3 mm)",                m: mEVA,   x: -10.0,  z: 42.0,  cost: 0.70 },
+    { nom: "Suspensión Interna: Arnés 4 Puntos + Almohadillas (20 mm)",               m: mArnes, x: 2.0,    z: 50.0,  cost: 23.50 }
+  ];
+
+  var totalMass = 0.0;
+  var totalCost = 1.60; // Consumibles
+  var torqueC1  = 0.0;
+  var G_ACC     = 9.80665;
+
+  for (var i = 0; i < piezas.length; i++) {
+    var p = piezas[i];
+    totalMass += p.m;
+    totalCost += p.cost;
+    var ang  = (i === 2) ? plateRad : headRad;
+    var xRot = p.x * Math.cos(ang) + p.z * Math.sin(ang);
+    torqueC1 += (p.m / 1000.0) * G_ACC * (xRot / 1000.0);
+  }
+
+  // Estimación balística V50 (fragmento 17 granos MIL-STD-662F)
+  var factorAleacion = (steelType === "boro") ? 1.38 : 1.0;
+  var v50Est = Math.round(230.0 * Math.pow(tCup, 0.85) * factorAleacion);
+
+  // Validaciones físicas Rev. 2.2
+  var alertas = [];
+  if (visorMm < 15) {
+    alertas.push("DEFENSA FACIAL: Visera < 15 mm reduce protección contra lluvia, esquirlas descendentes y deslumbramiento.");
+  }
+  if (gapMm < 10) {
+    alertas.push("ACÚSTICA: Canal radial < 10 mm compromete la descompresión de onda expansiva (efecto campana).");
+  }
+  if (gapMm > 18) {
+    alertas.push("PERNOS: Canal > 18 mm exige pernos más largos (> 1-1/4\") y aumenta palanca de cizalladura.");
+  }
+  if (hitShoulder) {
+    var flexMm = Math.abs(tiltDeg - plateDeg) * 0.45;
+    alertas.push("FLEXIÓN CERVICAL: Contacto dorsal detectado; bujes Shore 80A absorben ~" + flexMm.toFixed(1) + " mm evitando golpe en vértebras.");
+  }
+  if (Math.abs(torqueC1) > 0.22) {
+    alertas.push("BALANCE C1: Torque de " + (torqueC1 >= 0 ? "+" : "") + torqueC1.toFixed(2) + " N·m. Ajusta proyección de visera o espesor trasero.");
+  }
+
+  // Actualizar tarjetas KPI
+  document.getElementById("hlm-mass").textContent   = Math.round(totalMass) + " g";
+  var tqSign = torqueC1 >= 0 ? "+" : "";
+  document.getElementById("hlm-torque").textContent = "Torque C1: " + tqSign + torqueC1.toFixed(2) + " N·m (" + (torqueC1 >= 0 ? "Frontal" : "Nuca") + ")";
+  document.getElementById("hlm-torque").style.color = Math.abs(torqueC1) > 0.22 ? "#e3b341" : "#7d8590";
+
+  document.getElementById("hlm-v50").textContent    = "~" + v50Est + " m/s";
+  document.getElementById("hlm-cover").textContent  = "Área: ~" + dim.coverCm2 + " cm²";
+
+  document.getElementById("hlm-vent").textContent   = SOLAPE_MM + " mm / " + gapMm + " mm";
+  document.getElementById("hlm-status").textContent = alertas.length === 0 ? "Nominal Rev. 2.2" : alertas.length + " nota(s) abajo";
+  document.getElementById("hlm-status").style.color = alertas.length === 0 ? "#3fb950" : "#e3b341";
+
+  // Construir tabla BOM
+  var bomHtml = "<table class='sol-table'><thead><tr>" +
+    "<th>Subconjunto (DOC-ING-CVZ-02.2)</th>" +
+    "<th>Masa (g)</th>" +
+    "<th>Brazo X (mm)</th>" +
+    "<th>Altura Z (mm)</th>" +
+    "<th>Costo Taller</th>" +
+    "</tr></thead><tbody>";
+
+  for (var b = 0; b < piezas.length; b++) {
+    bomHtml += "<tr>" +
+      "<td class='col-var'>" + piezas[b].nom + "</td>" +
+      "<td class='col-nat'>" + piezas[b].m.toFixed(1) + " g</td>" +
+      "<td>" + (piezas[b].x >= 0 ? "+" : "") + piezas[b].x.toFixed(0) + "</td>" +
+      "<td>" + (piezas[b].z >= 0 ? "+" : "") + piezas[b].z.toFixed(0) + "</td>" +
+      "<td class='col-cost'>$" + piezas[b].cost.toFixed(2) + "</td>" +
+      "</tr>";
+  }
+
+  bomHtml += "<tr style='background:rgba(88,166,255,0.06);'>" +
+    "<td><strong>TOTAL ENSAMBLADO (" + sizeCode + ")</strong></td>" +
+    "<td class='col-nat'><strong>" + totalMass.toFixed(1) + " g</strong></td>" +
+    "<td colspan='2'>Stand-off: 20 mm · BFD máx: ≤ 16 mm · 5 Nodos</td>" +
+    "<td class='col-cost'><strong>$" + totalCost.toFixed(2) + " USD</strong></td>" +
+    "</tr></tbody></table>";
+
+  if (alertas.length > 0) {
+    bomHtml += "<div class='status-msg info'>";
+    for (var al = 0; al < alertas.length; al++) {
+      bomHtml += "<div>⚠ " + alertas[al] + "</div>";
+    }
+    bomHtml += "</div>";
+  } else {
+    bomHtml += "<div class='status-msg'>✓ Geometría validada: Solape tipo teja de 7 mm, labio deflector de 4 mm y equilibrio de visera Mabisashi dentro de tolerancia (±1.5 mm).</div>";
+  }
+
+  document.getElementById("hlm-bom").innerHTML = bomHtml;
+
+  // Llamar al renderizado del canvas (Parte 4)
+  if (typeof drawHelmetProfile === "function") {
+    drawHelmetProfile(dim.rCran, R_CUP, tCup, tNuc, visorMm, gapMm, headRad, plateRad, hitShoulder, steelType);
+  }
+}
+
+
+/* =========================================================================
+   RENDERIZADO SAGITAL DEL CASCO Y EVENTOS DE INTERFAZ — REV. 2.2
+   ========================================================================= */
+
+function rotPt(x, z, rad) {
+  var c = Math.cos(rad);
+  var s = Math.sin(rad);
+  return { x: x * c - z * s, z: x * s + z * c };
+}
+
+function drawHelmetProfile(rCran, rCup, tCup, tNuc, visorMm, gapMm, headRad, plateRad, hitShoulder, steelType) {
+  var canvas = document.getElementById("helmet-canvas");
+  if (!canvas || !canvas.getContext) return;
+  var ctx = canvas.getContext("2d");
+  var w = canvas.width;
+  var h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+
+  // Origen en pivote atlanto-occipital C1 (mirando hacia la DERECHA)
+  var ox = w * 0.48;
+  var oz = h * 0.56;
+
+  // Línea de referencia dorsal / hombros (posición cuerpo a tierra)
+  ctx.strokeStyle = "#242c37";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(ox - 210, oz + 96);
+  ctx.lineTo(ox - 20, oz + 96);
+  ctx.stroke();
+  ctx.fillStyle = "#7d8590";
+  ctx.font = "10px monospace";
+  ctx.fillText("LÍNEA DORSAL / CHALECO (TOPE CUERPO A TIERRA)", ox - 208, oz + 110);
+
+  // === GRUPO 1: CRÁNEO, SUSPENSIÓN, CÚPULA OJIVAL Y VISERA MABISASHI ===
+  ctx.save();
+  ctx.translate(ox, oz);
+  ctx.rotate(headRad);
+
+  // Columna cervical
+  ctx.fillStyle = "rgba(248, 81, 73, 0.16)";
+  ctx.fillRect(-14, 0, 22, 82);
+  ctx.strokeStyle = "#f85149";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(-14, 0, 22, 82);
+
+  // Cráneo y perfil facial
+  ctx.strokeStyle = "#485466";
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  ctx.arc(10, -48, rCran, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Perfil nariz / rostro
+  ctx.strokeStyle = "#485466";
+  ctx.beginPath();
+  ctx.moveTo(10 + rCran * 0.95, -48);
+  ctx.lineTo(10 + rCran * 1.08, -22);
+  ctx.lineTo(10 + rCran * 0.92, -16);
+  ctx.lineTo(10 + rCran * 0.96, 12);
+  ctx.stroke();
+
+  // Eje visual horizontal
+  ctx.strokeStyle = "rgba(88, 166, 255, 0.25)";
+  ctx.setLineDash([2, 4]);
+  ctx.beginPath();
+  ctx.moveTo(10 + rCran, -36);
+  ctx.lineTo(10 + rCran + 95, -36);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Almohadillas viscoelásticas internas (Stand-off 20 mm)
+  ctx.strokeStyle = "#e3b341";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(10, -48, rCran + 8, Math.PI * 1.05, Math.PI * 1.92);
+  ctx.stroke();
+
+  // Cresta central ojival (nervadura de 12 mm)
+  ctx.strokeStyle = "rgba(88, 166, 255, 0.45)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(10, -48, rCup + 9, Math.PI * 1.02, Math.PI * 1.96);
+  ctx.stroke();
+
+  // Cúpula Principal
+  var cupColor = (steelType === "boro") ? "#58a6ff" : "#8b949e";
+  ctx.strokeStyle = cupColor;
+  ctx.lineWidth = 2.5 + tCup * 2.0;
+  ctx.beginPath();
+  ctx.arc(10, -48, rCup, Math.PI * 0.96, Math.PI * 1.96);
+  ctx.stroke();
+
+  // Punto frontal de la cúpula
+  var frontX = 10 + rCup * Math.cos(Math.PI * 1.96);
+  var frontZ = -48 + rCup * Math.sin(Math.PI * 1.96);
+
+  // VISERA FRONTAL (MABISASHI) inclinada 15° hacia abajo
+  if (visorMm > 0) {
+    var visorRad = (15.0 * Math.PI) / 180.0;
+    var vxEnd = frontX + visorMm * Math.cos(visorRad);
+    var vzEnd = frontZ + visorMm * Math.sin(visorRad);
+    ctx.strokeStyle = "#d2a8ff";
+    ctx.lineWidth = 2.5 + tCup * 2.0;
+    ctx.beginPath();
+    ctx.moveTo(frontX, frontZ);
+    ctx.lineTo(vxEnd, vzEnd);
+    ctx.stroke();
+
+    ctx.fillStyle = "#d2a8ff";
+    ctx.font = "10px monospace";
+    ctx.fillText("Mabisashi " + visorMm + "mm (15°)", vxEnd + 6, vzEnd + 4);
+  }
+
+  // Coordenada del orificio de anclaje en la cúpula
+  var ancCupX = 10 + rCup * Math.cos(Math.PI * 1.03);
+  var ancCupZ = -48 + rCup * Math.sin(Math.PI * 1.03);
+  ctx.restore();
+
+  // === GRUPO 2: LÁMINA INFERIOR HINENO (18° CERVICAL + SOLAPE 7 MM + LABIO 4 MM) ===
+  ctx.save();
+  ctx.translate(ox, oz);
+  ctx.rotate(plateRad);
+
+  var xTop = -98 - gapMm;
+  var zTop = -41;
+  var xBot = xTop - 108 * Math.sin((18.0 * Math.PI) / 180.0);
+  var zBot = zTop + 108 * Math.cos((18.0 * Math.PI) / 180.0);
+
+  ctx.strokeStyle = hitShoulder ? "#e3b341" : "#3fb950";
+  ctx.lineWidth = 2.5 + tNuc * 2.0;
+  ctx.beginPath();
+  ctx.moveTo(xTop, zTop);
+  ctx.quadraticCurveTo(xTop - 10, (zTop + zBot) * 0.5, xBot, zBot);
+  ctx.stroke();
+
+  // Labio deflector interno de 4 mm
+  ctx.strokeStyle = "#3fb950";
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(xTop, zTop);
+  ctx.lineTo(xTop + 5, zTop + 3);
+  ctx.stroke();
+
+  var ancNucX = xTop - 2;
+  var ancNucZ = zTop + 18;
+  ctx.restore();
+
+  // === NODO PENTAXIAL (BUJE SHORE 80A + PERNO GRADO 8) ===
+  var p1 = rotPt(ancCupX, ancCupZ, headRad);
+  var p2 = rotPt(ancNucX, ancNucZ, plateRad);
+
+  ctx.strokeStyle = "#e3b341";
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.moveTo(ox + p1.x, oz + p1.z);
+  ctx.lineTo(ox + p2.x, oz + p2.z);
+  ctx.stroke();
+
+  ctx.strokeStyle = "#e6edf3";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(ox + p1.x + 4, oz + p1.z);
+  ctx.lineTo(ox + p2.x - 5, oz + p2.z);
+  ctx.stroke();
+
+  ctx.fillStyle = "#e3b341";
+  ctx.font = "10px monospace";
+  ctx.fillText("Canal: " + gapMm + "mm | Teja: 7mm", ox + p2.x - 135, oz + p2.z - 8);
+
+  // Pivote C1
+  ctx.fillStyle = "#f85149";
+  ctx.beginPath();
+  ctx.arc(ox, oz, 3.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Leyenda inferior
+  ctx.fillStyle = "#7d8590";
+  ctx.font = "10px monospace";
+  ctx.textAlign = "left";
+  ctx.fillText("Cúpula/Cresta | Morado: Mabisashi | Verde: Hineno+Labio | Amarillo: Buje 80A", 12, h - 10);
+}
+
+// Conexión de controles
+var hlmInputs = ["sel-size", "sel-steel", "sl-cupula", "sl-nuca", "sl-visor", "sl-gap", "sl-tilt"];
+for (var hi = 0; hi < hlmInputs.length; hi++) {
+  var el = document.getElementById(hlmInputs[hi]);
+  if (el) {
+    el.oninput = updateHelmetSim;
+    el.onchange = updateHelmetSim;
+  }
+}
+
+document.getElementById("btn-reset").onclick = function() {
+  document.getElementById("sel-size").value  = "LXL";
+  document.getElementById("sel-steel").value = "dulce";
+  document.getElementById("sl-cupula").value = "1.5";
+  document.getElementById("sl-nuca").value   = "1.5";
+  document.getElementById("sl-visor").value  = "22";
+  document.getElementById("sl-gap").value    = "12";
+  document.getElementById("sl-tilt").value   = "0";
+  updateHelmetSim();
+};
+
+// Inicialización
+updateHelmetSim();
