@@ -1,8 +1,14 @@
-# 🛡️ Sistema Modular Cervizón (v3.0) — Serie G
+# 🟪 RUMPGESTKERLAGT // SISTEMA MODULAR CERVIZÓN v4.0 (`DOC-ING-CVZ-04.0`)
 
-> **Clasificación:** Open Source Hardware / Ingeniería de Supervivencia en Economías de Crisis  
-> **Teatro Doctrinal:** Guerra posicional de desgaste y defensa estática ("guerra de esperar")  
-> **Estado:** Especificación v3.0 Cerrada (Simulación física en desarrollo)
+> **PROTOCOLO DE CANON ABIERTO (CC0 — DOMINIO PÚBLICO):**  
+> *Base histórica fija de Rumptkgest (1890–1929); libre expansión a partir de 1930. Hardware abierto y simulación liberados bajo Dominio Público (CC0 1.0).*
+
+## 🛡️ Propósito Ideológico y Técnico (Ingeniería de Supervivencia y Cero Desperdicio)
+**«Kopf-kvo stal·kvo šutz — Producir más protección con menos metal y cero dependencia extranjera.»**  
+Diseñado originalmente para las divisiones de ruptura de Rumptkgest en 1929 y actualizado como estándar abierto de defensa posicional, el **Cervizón v4.0** rechaza los materiales compuestos costosos (Kevlar/autoclaves) y el estigma estético de posguerra que dejó desprotegida la nuca del soldado. Emplea **acero al boro templado estampable en prensas civiles**, articulación cervical desacoplada (inspirada en los cascos *Hineno* del siglo XVI) y canal de descompresión acústica de `13 mm` para sobrevivir bajo fuego de saturación y drones.
+
+* **Terminal Interactiva en Vivo:** [https://kautrs.github.io/casco/](https://kautrs.github.io/casco/)
+* **Folio de Referencia:** `DOC-ING-CVZ-04.0` · Estándar *Serie G*.
 
 ---
 
